@@ -22,8 +22,8 @@ from sklearn.linear_model import LogisticRegression
 
 from .schema import AMOUNT, clean, parse_amount, parse_date
 
-SUFFIX = re.compile(r"\b(SDN\.? ?BHD|BHD|S/B|ENTERPRISE|TRADING|PLT|RESTAURANT|STATIONERY|HARDWARE|MART|SHOP|CO\.|CORPORATION|LTD)\b", re.I)
-STOP = re.compile(r"\b(TEL|PHONE|FAX|GST|TAX|INVOICE|RECEIPT|CASHIER|DATE|DOC|REG|CO\.? ?NO)\b", re.I)
+SUFFIX = re.compile(r"\b(SDN\.? ?BHD|BHD|S/B|ENTERPRISE|TRADING|PLT|RESTAURANT|STATIONERY|HARDWARE|MART|SHOP|CO\.|CORPORATION|LTD)\b", re.IGNORECASE)
+STOP = re.compile(r"\b(TEL|PHONE|FAX|GST|TAX|INVOICE|RECEIPT|CASHIER|DATE|DOC|REG|CO\.? ?NO)\b", re.IGNORECASE)
 ROLES = ("other", "company", "address", "date", "total")
 
 
@@ -37,7 +37,7 @@ def rules(r):
         if not re.fullmatch(r"[\d()\- ]+[A-Z]?", t):              # skip bare registration numbers
             address.append(t)
     date = next((d for d in map(parse_date, texts) if d), None)
-    totals = [parse_amount(t) for t in texts if re.search(r"\bTOTAL\b", t, re.I) and not re.search(r"SUB", t, re.I) and parse_amount(t)]
+    totals = [parse_amount(t) for t in texts if re.search(r"\bTOTAL\b", t, re.IGNORECASE) and not re.search(r"SUB", t, re.IGNORECASE) and parse_amount(t)]
     amounts = [float(a) for a in map(parse_amount, texts) if a]
     total = totals[-1] if totals else (f"{max(amounts):.2f}" if amounts else None)
     return {"company": texts[ci] if texts else "", "date": date, "address": " ".join(address), "total": total}
@@ -55,7 +55,7 @@ def roles_from_gold(r):
             out.append("address")
         elif parse_date(text) and parse_date(text) == parse_date(gold.get("date", "")):
             out.append("date")
-        elif parse_amount(text) and parse_amount(text) == parse_amount(gold.get("total", "")) and re.search(r"TOTAL|AMOUNT|RM", text, re.I):
+        elif parse_amount(text) and parse_amount(text) == parse_amount(gold.get("total", "")) and re.search(r"TOTAL|AMOUNT|RM", text, re.IGNORECASE):
             out.append("total")
         else:
             out.append("other")
@@ -74,7 +74,7 @@ class Trained:
             for i, (t, b) in enumerate(r["lines"]):
                 texts.append(t)
                 extra.append([b[1] / height, i / max(n - 1, 1), bool(parse_date(t)), bool(parse_amount(t)),
-                              bool(re.search(r"\bTOTAL\b", t, re.I)), bool(re.search(r"SUB", t, re.I)), bool(SUFFIX.search(t)),
+                              bool(re.search(r"\bTOTAL\b", t, re.IGNORECASE)), bool(re.search(r"SUB", t, re.IGNORECASE)), bool(SUFFIX.search(t)),
                               bool(STOP.search(t)), bool(re.search(r"\b\d{5}\b", t)), sum(ch.isdigit() for ch in t) / max(len(t), 1)])
         return texts, np.array(extra, float)
 

@@ -23,7 +23,7 @@ def score(extract, receipts):
         start = time.perf_counter()
         x = extract(r)
         times.append(time.perf_counter() - start)
-        ok, errors = validate(x)
+        ok, _errors = validate(x)
         rows.append({"valid": ok, **{f: same(f, x.get(f), r["gold"].get(f, "")) for f in FIELDS}})
     p95 = float(np.percentile(times, 95))
     return {"valid": float(np.mean([r["valid"] for r in rows])), **{f: float(np.mean([r[f] for r in rows])) for f in FIELDS},
@@ -52,8 +52,8 @@ def bench(seed=0):
     for name, v in results.items():
         lines.append(f"| {name} | {pct(v['valid'])} | " + " | ".join(pct(v[f]) for f in FIELDS) +
                      f" | {pct(v['all_fields'])} | {v['p95_ms']:.1f} ms | ${v['cost_per_1000']:.6f} |")
-    lines += ["", f"OCR ceiling (some run of OCR rows matches the label exactly, so an extractor could get it right): "
-              f"company {pct(ceiling['company'])}, address {pct(ceiling['address'])}."]
+    lines += ["", (f"OCR ceiling (some run of OCR rows matches the label exactly, so an extractor could get it right): "
+              f"company {pct(ceiling['company'])}, address {pct(ceiling['address'])}.")]
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "bench.md").write_text("\n".join(lines) + "\n")
     (RESULTS / "summary.json").write_text(json.dumps({"results": results, "ocr_ceiling": ceiling}, indent=1))
